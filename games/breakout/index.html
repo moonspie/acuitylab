@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Breakout — AcuityLab</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1b2a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+    }
+    #back-link {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      color: #00c4b4;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      z-index: 100;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: rgba(0,196,180,0.1);
+    }
+    #back-link:hover { background: rgba(0,196,180,0.2); }
+    #game-container {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+<a id="back-link" href="../../">&#8592; AcuityLab</a>
+<div id="game-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.87.0/dist/phaser.min.js"></script>
+<script>
+// ── Constants ──────────────────────────────────────────────
+const BASE_W = 480;
+const BASE_H = 640;
+const PADDLE_W = 80;
+const PADDLE_H = 12;
+const BALL_R = 8;
+const BRICK_COLS = 8;
+const BRICK_ROWS = 5;
+const BRICK_PAD = 4;
+const LIVES = 3;
+const BASE_SPEED = 300;
+
+const ROW_COLORS = [0xe74c3c, 0xe67e22, 0xf1c40f, 0x2ecc71, 0x3498db];
+const ROW_POINTS = [50, 40, 30, 20, 10];
+
+// ── GameScene ─────────────────────────────────────────────
+class GameScene extends Phaser.Scene {
+  constructor() { super({ key: 'GameScene' }); }
+
+  init(data) {
+    this.score = data.score || 0;
+    this.lives = data.lives !== undefined ? data.lives : LIVES;
+    this.level = data.level || 1;
+    this.ballSpeed = BASE_SPEED + (this.level - 1) * 30;
+  }
+
+  create() {
+    const W = this.scale.width;
+    const H = this.scale.height;
+
+    // ── Graphics textures ──
+    this._makeTex('paddle', PADDLE_W, PADDLE_H, 0x00c4b4);
+    this._makeTex('ball', BALL_R * 2, BALL_R * 2, 0xffffff, true);
+
+    // ── Paddle ──
+    this.paddle = this.physics.add.image(W / 2, H - 50, 'paddle').setImmovable(true);
+    this.paddle.body.allowGravity = false;
+
+    // ── Ball ──
+    this.ball = this.physics.add.image(W / 2, H - 80, 'ball');
+    this.ball.body.allowGravity = false;
+    this.ball.body.setCollideWorldBounds(true);
+    this.ball.body.setBounce(1, 1);
+    this.ball.body.onWorldBounds = true;
+
+    // ── Bricks ──
+    this._buildBricks(W, H);
+
+    // ── Colliders ──
+    this.physics.add.collider(this.ball, this.paddle, this._hitPaddle, null, this);
+    this.physics.add.collider(this.ball, this.bricks, this._hitBrick, null, this);
+
+    // ── World bounds — detect bottom ──
+    this.physics.world.on('worldbounds', (body, up, down) => {
+      if (down) this._loseLife();
+    });
+
+    // ── UI ──
+    this.scene.launch('UIScene', { score: this.score, lives: this.lives, level: this.level });
+    this.uiScene = this.scene.get('UIScene');
+
+    // ── Input ──
+    this.input.on('pointermove', (p) => {
+      if (!this.launched) return;
+      const x = Phaser.Math.Clamp(p.x, PADDLE_W / 2, W - PADDLE_W / 2);
+      this.paddle.x = x;
+    });
+
+    this.input.on('pointerdown', (p) => {
+      if (!this.launched) {
+        this._launch();
+      } else {
+        const x = Phaser.Math.Clamp(p.x, PADDLE_W / 2, W - PADDLE_W / 2);
+        this.paddle.x = x;
+      }
+    });
+
+    // ── Launch prompt ──
+    this.launched = false;
+    this.launchText = this.add.text(W / 2, H / 2 + 60, 'Tap to launch', {
+      fontSize: '18px', fill: '#e8eef4', fontFamily: 'Segoe UI, sans-serif'
+    }).setOrigin(0.5);
+
+    // ── Level banner ──
+    if (this.level > 1) {
+      const banner = this.add.text(W / 2, H / 2, `Level ${this.level}`, {
+        fontSize: '36px', fill: '#00c4b4', fontFamily: 'Segoe UI, sans-serif', fontStyle: 'bold'
+      }).setOrigin(0.5);
+      this.tweens.add({ targets: banner, alpha: 0, delay: 1200, duration: 400, onComplete: () => banner.destroy() });
+    }
+  }
+
+  update() {
+    if (!this.launched) {
+      this.ball.x = this.paddle.x;
+    }
+  }
+
+  _makeTex(key, w, h, color, circle = false) {
+    const g = this.make.graphics({ x: 0, y: 0, add: false });
+    g.fillStyle(color, 1);
+    if (circle) g.fillCircle(w / 2, h / 2, w / 2);
+    else g.fillRect(0, 0, w, h);
+    g.generateTexture(key, w, h);
+    g.destroy();
+  }
+
+  _buildBricks(W) {
+    this.bricks = this.physics.add.staticGroup();
+    const margin = 16;
+    const brickW = Math.floor((W - margin * 2 - BRICK_PAD * (BRICK_COLS - 1)) / BRICK_COLS);
+    const brickH = 18;
+    const offsetY = 80;
+
+    for (let row = 0; row < BRICK_ROWS; row++) {
+      const color = ROW_COLORS[row];
+      this._makeTex(`brick_${row}`, brickW, brickH, color);
+      for (let col = 0; col < BRICK_COLS; col++) {
+        const x = margin + col * (brickW + BRICK_PAD) + brickW / 2;
+        const y = offsetY + row * (brickH + BRICK_PAD) + brickH / 2;
+        const brick = this.bricks.create(x, y, `brick_${row}`);
+        brick.setImmovable(true);
+        brick.points = ROW_POINTS[row];
+        brick.refreshBody();
+      }
+    }
+  }
+
+  _launch() {
+    this.launched = true;
+    if (this.launchText) { this.launchText.destroy(); this.launchText = null; }
+    const angle = Phaser.Math.DegToRad(Phaser.Math.Between(-45, 45) - 90);
+    this.ball.body.setVelocity(
+      Math.cos(angle) * this.ballSpeed,
+      Math.sin(angle) * this.ballSpeed
+    );
+  }
+
+  _hitPaddle(ball, paddle) {
+    // Angle based on where ball hits paddle
+    const diff = ball.x - paddle.x;
+    const norm = diff / (PADDLE_W / 2);
+    const angle = norm * 60; // -60 to +60 degrees
+    const rad = Phaser.Math.DegToRad(angle - 90);
+    const speed = this.ballSpeed;
+    ball.body.setVelocity(Math.cos(rad) * speed, Math.sin(rad) * speed);
+  }
+
+  _hitBrick(ball, brick) {
+    brick.destroy();
+    this.score += brick.points;
+    this.uiScene.setScore(this.score);
+
+    if (this.bricks.countActive() === 0) {
+      this.time.delayedCall(400, () => {
+        this.scene.stop('UIScene');
+        this.scene.start('GameScene', { score: this.score, lives: this.lives, level: this.level + 1 });
+      });
+    }
+  }
+
+  _loseLife() {
+    this.lives--;
+    this.uiScene.setLives(this.lives);
+    if (this.lives <= 0) {
+      this.time.delayedCall(300, () => {
+        this.scene.stop('UIScene');
+        this.scene.start('GameOverScene', { score: this.score });
+      });
+    } else {
+      this.launched = false;
+      this.ball.body.setVelocity(0, 0);
+      this.ball.x = this.paddle.x;
+      this.ball.y = this.paddle.y - BALL_R - PADDLE_H / 2 - 2;
+      this.launchText = this.add.text(this.scale.width / 2, this.scale.height / 2 + 60, 'Tap to launch', {
+        fontSize: '18px', fill: '#e8eef4', fontFamily: 'Segoe UI, sans-serif'
+      }).setOrigin(0.5);
+    }
+  }
+}
+
+// ── UIScene ───────────────────────────────────────────────
+class UIScene extends Phaser.Scene {
+  constructor() { super({ key: 'UIScene' }); }
+
+  init(data) {
+    this._score = data.score || 0;
+    this._lives = data.lives || LIVES;
+    this._level = data.level || 1;
+  }
+
+  create() {
+    const W = this.scale.width;
+    const style = { fontSize: '15px', fill: '#e8eef4', fontFamily: 'Segoe UI, sans-serif' };
+    this.scoreTxt = this.add.text(10, 8, `Score: ${this._score}`, style);
+    this.livesTxt = this.add.text(W / 2, 8, '', style).setOrigin(0.5, 0);
+    this.levelTxt = this.add.text(W - 10, 8, `Lv ${this._level}`, style).setOrigin(1, 0);
+    this.setLives(this._lives);
+  }
+
+  setScore(v) { this._score = v; this.scoreTxt.setText(`Score: ${v}`); }
+  setLives(v) {
+    this._lives = v;
+    this.livesTxt.setText('♥ '.repeat(Math.max(v, 0)).trim());
+  }
+}
+
+// ── GameOverScene ─────────────────────────────────────────
+class GameOverScene extends Phaser.Scene {
+  constructor() { super({ key: 'GameOverScene' }); }
+
+  init(data) { this.finalScore = data.score || 0; }
+
+  create() {
+    const W = this.scale.width;
+    const H = this.scale.height;
+
+    this.add.text(W / 2, H / 2 - 80, 'GAME OVER', {
+      fontSize: '42px', fill: '#e74c3c', fontFamily: 'Segoe UI, sans-serif', fontStyle: 'bold'
+    }).setOrigin(0.5);
+
+    this.add.text(W / 2, H / 2 - 20, `Score: ${this.finalScore}`, {
+      fontSize: '24px', fill: '#e8eef4', fontFamily: 'Segoe UI, sans-serif'
+    }).setOrigin(0.5);
+
+    const btn = this.add.text(W / 2, H / 2 + 60, 'Play Again', {
+      fontSize: '20px', fill: '#0d1b2a', fontFamily: 'Segoe UI, sans-serif', fontStyle: 'bold',
+      backgroundColor: '#00c4b4', padding: { x: 24, y: 12 }
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    btn.on('pointerover', () => btn.setStyle({ backgroundColor: '#009e91' }));
+    btn.on('pointerout', () => btn.setStyle({ backgroundColor: '#00c4b4' }));
+    btn.on('pointerdown', () => this.scene.start('GameScene'));
+  }
+}
+
+// ── Phaser Config ─────────────────────────────────────────
+const config = {
+  type: Phaser.AUTO,
+  width: BASE_W,
+  height: BASE_H,
+  backgroundColor: '#0d1b2a',
+  parent: 'game-container',
+  physics: {
+    default: 'arcade',
+    arcade: { gravity: { y: 0 }, debug: false }
+  },
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: BASE_W,
+    height: BASE_H,
+  },
+  scene: [GameScene, UIScene, GameOverScene]
+};
+
+new Phaser.Game(config);
+</script>
+</body>
+</html>

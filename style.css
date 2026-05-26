@@ -1,0 +1,156 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy: #0d1b2a;
+  --navy-mid: #1b2d42;
+  --teal: #00c4b4;
+  --teal-dim: #009e91;
+  --text: #e8eef4;
+  --text-muted: #8fa3b3;
+  --card-bg: #162233;
+  --radius: 12px;
+}
+
+body {
+  background: var(--navy);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+header {
+  background: var(--navy-mid);
+  border-bottom: 1px solid rgba(0,196,180,0.2);
+  padding: 1.5rem 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.logo {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: -0.02em;
+}
+
+.tagline {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* ── Main ── */
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+}
+
+.section-title {
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 1.5rem;
+}
+
+/* ── Game Grid ── */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+/* ── Game Card ── */
+.game-card {
+  background: var(--card-bg);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0,196,180,0.4);
+}
+
+.game-thumb {
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  background: var(--navy-mid);
+}
+
+.game-info {
+  padding: 1rem 1.2rem 1.2rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.game-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.game-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  flex: 1;
+  line-height: 1.5;
+}
+
+.play-btn {
+  display: inline-block;
+  margin-top: 0.9rem;
+  padding: 0.6rem 1.4rem;
+  background: var(--teal);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 0.9rem;
+  border-radius: 6px;
+  text-decoration: none;
+  text-align: center;
+  min-height: 44px;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease;
+}
+
+.play-btn:hover { background: var(--teal-dim); }
+
+/* ── Coming Soon badge ── */
+.game-card.coming-soon .play-btn {
+  background: rgba(255,255,255,0.08);
+  color: var(--text-muted);
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ── Footer ── */
+footer {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  margin-top: 3rem;
+}
+
+/* ── Mobile ── */
+@media (max-width: 600px) {
+  header { flex-direction: column; align-items: flex-start; gap: 0.25rem; padding: 1rem 1.2rem; }
+  .logo { font-size: 1.4rem; }
+  main { padding: 1.5rem 1rem; }
+  .game-grid { grid-template-columns: 1fr; }
+}
