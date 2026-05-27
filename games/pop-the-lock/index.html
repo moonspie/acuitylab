@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pop the Lock — AcuityLab</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #050f1a;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #top-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 16px;
+      background: rgba(0,196,180,0.08);
+      border-bottom: 1px solid rgba(0,196,180,0.18);
+      flex-shrink: 0;
+    }
+    #back-link {
+      color: #00c4b4;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(0,196,180,0.12);
+      white-space: nowrap;
+    }
+    #back-link:hover { background: rgba(0,196,180,0.25); }
+    #game-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #a0d8ef;
+    }
+    #hint {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: rgba(160,180,220,0.6);
+    }
+    #game-frame {
+      flex: 1;
+      border: none;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="top-bar">
+    <a id="back-link" href="../../">&#8592; AcuityLab</a>
+    <div id="game-title">Pop the Lock</div>
+    <div id="hint">Tap or click to pop!</div>
+  </div>
+  <iframe id="game-frame" src="game.html" allowfullscreen allow="fullscreen"></iframe>
+</body>
+</html>
