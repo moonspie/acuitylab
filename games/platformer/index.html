@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Platformer — AcuityLab</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #050f1a;
+      font-family: 'Segoe UI', sans-serif;
+      color: #cce;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #top-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 16px;
+      background: rgba(0,196,180,0.08);
+      border-bottom: 1px solid rgba(0,196,180,0.18);
+      flex-shrink: 0;
+    }
+    #back-link {
+      color: #00c4b4;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(0,196,180,0.12);
+      white-space: nowrap;
+    }
+    #back-link:hover { background: rgba(0,196,180,0.25); }
+    #game-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #a0d8ef;
+    }
+    #controls {
+      margin-left: auto;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      color: rgba(160,180,220,0.7);
+    }
+    .key {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: monospace;
+      color: #c8e0f0;
+    }
+    #frame-wrap {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+    }
+    #game-frame {
+      width: 100%;
+      flex: 1;
+      border: none;
+      background: #000;
+      min-height: calc(100vh - 50px);
+    }
+  </style>
+</head>
+<body>
+
+<div id="top-bar">
+  <a id="back-link" href="../../">&#8592; AcuityLab</a>
+  <div id="game-title">Platformer Engine (Beta)</div>
+  <div id="controls">
+    <span><span class="key">&#8592; &#8593; &#8594;</span> Move / Jump</span>
+    <span><span class="key">Space</span> Interact</span>
+    <span><span class="key">H</span> Help</span>
+    <span><span class="key">M</span> Map</span>
+  </div>
+</div>
+
+<div id="frame-wrap">
+  <iframe
+    id="game-frame"
+    src="https://academy.cs.cmu.edu/sharing/aquamarineBird693957"
+    allowfullscreen
+    allow="fullscreen"
+    title="Platformer Engine — by Alyssa"
+  ></iframe>
+</div>
+
+</body>
+</html>
